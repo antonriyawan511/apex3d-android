@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -87,14 +88,15 @@ fun InspectorSheet(
     onSelectTexture: () -> Unit = {},
     onRemoveTexture: () -> Unit = {},
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    @Suppress("UNUSED_PARAMETER") sceneRevision: Int = 0
 ) {
     Surface(
         modifier = modifier
             .width(290.dp)
             .testTag("inspector_sheet"),
         color = StudioSurface.copy(alpha = 0.70f),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(0.dp),
         shadowElevation = 12.dp,
         border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(StudioBorder))
     ) {
@@ -105,7 +107,7 @@ fun InspectorSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -196,7 +198,7 @@ fun InspectorSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
                         .verticalScroll(scrollState)
                 ) {
                     // Section: Surface & Car Paint (Material Inspector)
@@ -312,6 +314,7 @@ fun InspectorSheet(
                     ) {
                         Text("Show Wireframe Edges", style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = Color.White)
                         Switch(
+                            modifier = Modifier.scale(0.75f),
                             checked = node.material.showWireframe,
                             onCheckedChange = {
                                 val newMat = node.material.copy().apply { showWireframe = it }
@@ -342,7 +345,7 @@ fun InspectorSheet(
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = StudioSurfaceElevated),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(0.dp),
                             border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(AccentCyan.copy(alpha = 0.5f)))
                         ) {
                             Column(modifier = Modifier.padding(8.dp)) {
@@ -374,7 +377,7 @@ fun InspectorSheet(
                                     Surface(
                                         onClick = onSelectTexture,
                                         color = Color(0xFF1E2838),
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(0.dp),
                                         modifier = Modifier.weight(1f).height(30.dp)
                                     ) {
                                         Row(
@@ -393,7 +396,7 @@ fun InspectorSheet(
                                     Surface(
                                         onClick = onRemoveTexture,
                                         color = Color(0xFF381E24),
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(0.dp),
                                         modifier = Modifier.weight(1f).height(30.dp)
                                     ) {
                                         Row(
@@ -423,7 +426,7 @@ fun InspectorSheet(
                         Surface(
                             onClick = onSelectTexture,
                             color = StudioSurfaceElevated,
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(0.dp),
                             border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(StudioBorder)),
                             modifier = Modifier.fillMaxWidth().height(36.dp)
                         ) {

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -65,8 +66,53 @@ import com.example.ui.theme.StudioSurface
 import com.example.ui.theme.StudioSurfaceElevated
 
 // =========================================================================
-// 1. COMPACT SLIDER (Standar Slider Seluruh Aplikasi)
+// 1. BASIC THIN SLIDER (Pipih + Kepala Bulat) & COMPACT SLIDER
 // =========================================================================
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun BasicThinSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+    accentColor: Color = AccentCyan
+) {
+    val fraction = if (valueRange.endInclusive > valueRange.start) {
+        ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
+    } else 0f
+
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        valueRange = valueRange,
+        steps = steps,
+        modifier = modifier.height(24.dp),
+        thumb = {
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .background(accentColor, CircleShape)
+            )
+        },
+        track = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(Color(0xFF4A4A4A))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .height(3.dp)
+                        .background(accentColor)
+                )
+            }
+        }
+    )
+}
+
 @Composable
 fun CompactSlider(
     label: String,
@@ -119,18 +165,12 @@ fun CompactSlider(
 
             Spacer(modifier = Modifier.height(2.dp))
 
-            Slider(
+            BasicThinSlider(
                 value = value,
                 onValueChange = onValueChange,
                 valueRange = valueRange,
-                colors = SliderDefaults.colors(
-                    thumbColor = accentColor,
-                    activeTrackColor = accentColor,
-                    inactiveTrackColor = Color.DarkGray
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(trackHeight.dp)
+                accentColor = accentColor,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -139,9 +179,9 @@ fun CompactSlider(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(containerColor)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
             content()
         }
@@ -217,7 +257,7 @@ fun StudioBarButton(
                 Box(
                     modifier = Modifier
                         .size(width = 14.dp, height = 2.5.dp)
-                        .clip(RoundedCornerShape(1f))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(activeColor)
                 )
             } else {
@@ -306,7 +346,7 @@ fun AxisPerspectiveButton(
                 Box(
                     modifier = Modifier
                         .size(width = 12.dp, height = 2.5.dp)
-                        .clip(RoundedCornerShape(1.dp))
+                        .clip(RoundedCornerShape(0.dp))
                         .background(axisColor)
                 )
             } else {
@@ -367,7 +407,7 @@ fun StudioPopupMenu(
                         ) { /* Consume click inside */ }
                         .testTag(testTag),
                     color = StudioSurface,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(0.dp),
                     shadowElevation = 16.dp,
                     border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(StudioBorder))
                 ) {
@@ -405,7 +445,7 @@ fun StudioPopupMenu(
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (isHovered) StudioSurfaceElevated.copy(alpha = 0.9f) else StudioSurfaceElevated
                                 ),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(0.dp),
                                 border = CardDefaults.outlinedCardBorder().copy(
                                     brush = SolidColor(if (isHovered) AccentCyan else StudioBorder),
                                     width = if (isHovered) 1.5.dp else 1.dp

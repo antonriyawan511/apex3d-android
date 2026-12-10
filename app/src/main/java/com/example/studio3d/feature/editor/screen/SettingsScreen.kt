@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
@@ -50,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -97,6 +99,8 @@ fun SettingsScreen(
     val clipboardManager = LocalClipboardManager.current
     var copiedTag by remember { mutableStateOf<String?>(null) }
 
+    var showAiBridgeInfo by remember { mutableStateOf(false) }
+
     Surface(
         modifier = Modifier
             .fillMaxSize()
@@ -138,26 +142,18 @@ fun SettingsScreen(
                         )
                     }
 
-                    Column {
-                        Text(
-                            text = "Pengaturan",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            fontSize = 16.sp
-                        )
-                        Text(
-                            text = "AI Bridge • Sensitivitas • Viewport",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF9E9E9E),
-                            fontSize = 11.sp
-                        )
-                    }
+                    Text(
+                        text = "Pengaturan",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        fontSize = 15.sp
+                    )
                 }
 
                 OutlinedButton(
                     onClick = onBack,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(0.dp),
                     border = androidx.compose.foundation.BorderStroke(0.8.dp, StudioBorder),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                     modifier = Modifier.height(32.dp)
@@ -185,7 +181,7 @@ fun SettingsScreen(
                 // =====================================================================
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(0.dp),
                     colors = CardDefaults.cardColors(containerColor = StudioSurfaceElevated),
                     border = CardDefaults.outlinedCardBorder().copy(
                         brush = androidx.compose.ui.graphics.SolidColor(StudioBorder)
@@ -205,9 +201,9 @@ fun SettingsScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(32.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(0.dp))
                                         .background(Color(0xFF202020))
-                                        .border(0.8.dp, StudioBorder, RoundedCornerShape(8.dp)),
+                                        .border(0.8.dp, StudioBorder, RoundedCornerShape(0.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -232,9 +228,9 @@ fun SettingsScreen(
                                         // Status Pill (Hijau = Aktif, Abu-abu = Mati)
                                         Box(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .clip(RoundedCornerShape(0.dp))
                                                 .background(Color(0xFF1E1E1E))
-                                                .border(0.6.dp, StudioBorder, RoundedCornerShape(10.dp))
+                                                .border(0.6.dp, StudioBorder, RoundedCornerShape(0.dp))
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Row(
@@ -256,18 +252,31 @@ fun SettingsScreen(
                                             }
                                         }
                                     }
-                                    Text(
-                                        text = "Port $aiBridgePort • Kontrol AI Agent & Komputer",
-                                        fontSize = 11.sp,
-                                        color = Color(0xFF9E9E9E),
-                                        modifier = Modifier.padding(top = 1.dp)
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "Port $aiBridgePort",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF9E9E9E)
+                                        )
+                                        IconButton(
+                                            onClick = { showAiBridgeInfo = true },
+                                            modifier = Modifier.size(22.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Info,
+                                                contentDescription = "Info AI Bridge",
+                                                tint = Color(0xFF9E9E9E),
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
 
                             Switch(
                                 checked = isAiBridgeRunning,
                                 onCheckedChange = onToggleAiBridge,
+                                modifier = Modifier.scale(0.75f),
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
                                     checkedTrackColor = Color(0xFF4A4A4A),
@@ -278,23 +287,18 @@ fun SettingsScreen(
                         }
 
                         if (isAiBridgeRunning) {
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             HorizontalDivider(color = StudioBorder.copy(alpha = 0.5f), thickness = 0.6.dp)
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
 
                             // --- 1. KONEKSI USB ---
                             Text(
-                                text = "1. Koneksi USB (ADB Cable)",
+                                text = "1. USB (ADB)",
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 color = Color.White
                             )
-                            Text(
-                                text = "Colok kabel USB ke PC/Laptop, lalu jalankan di terminal PC:",
-                                fontSize = 11.sp,
-                                color = Color(0xFF9E9E9E),
-                                modifier = Modifier.padding(top = 1.dp, bottom = 6.dp)
-                            )
+                            Spacer(modifier = Modifier.height(3.dp))
                             CodeSnippetBox(
                                 text = "adb forward tcp:$aiBridgePort tcp:$aiBridgePort",
                                 isCopied = copiedTag == "adb",
@@ -303,26 +307,17 @@ fun SettingsScreen(
                                     copiedTag = "adb"
                                 }
                             )
-                            Text(
-                                text = "Endpoint PC: http://127.0.0.1:$aiBridgePort",
-                                fontSize = 10.sp,
-                                color = Color(0xFF757575),
-                                modifier = Modifier.padding(top = 3.dp, bottom = 10.dp)
-                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
 
                             // --- 2. KONEKSI WIRELESS ---
                             Text(
-                                text = "2. Koneksi Nirkabel (Wi-Fi LAN)",
+                                text = "2. Wi-Fi LAN",
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 color = Color.White
                             )
-                            Text(
-                                text = "Akses langsung melalui jaringan Wi-Fi lokal:",
-                                fontSize = 11.sp,
-                                color = Color(0xFF9E9E9E),
-                                modifier = Modifier.padding(top = 1.dp, bottom = 6.dp)
-                            )
+                            Spacer(modifier = Modifier.height(3.dp))
                             val wifiUrl = if (aiBridgeIp != null) "http://$aiBridgeIp:$aiBridgePort" else "Menunggu jaringan Wi-Fi..."
                             CodeSnippetBox(
                                 text = wifiUrl,
@@ -336,21 +331,16 @@ fun SettingsScreen(
                                 onRefresh = onRefreshIp
                             )
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
 
-                            // --- 3. TARIK & JALANKAN MCP SERVER DI PC ---
+                            // --- 3. MCP SERVER ---
                             Text(
-                                text = "3. Tarik & Jalankan MCP Server di PC",
+                                text = "3. MCP Server",
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 color = Color.White
                             )
-                            Text(
-                                text = "HP ini menyediakan skrip adapter resmi. Jalankan di terminal PC:",
-                                fontSize = 11.sp,
-                                color = Color(0xFF9E9E9E),
-                                modifier = Modifier.padding(top = 1.dp, bottom = 6.dp)
-                            )
+                            Spacer(modifier = Modifier.height(3.dp))
                             val pullCmd = if (aiBridgeIp != null) "curl -O http://$aiBridgeIp:$aiBridgePort/mcp.py && python mcp.py" else "curl -O http://127.0.0.1:$aiBridgePort/mcp.py && python mcp.py"
                             CodeSnippetBox(
                                 text = pullCmd,
@@ -360,11 +350,35 @@ fun SettingsScreen(
                                     copiedTag = "mcp"
                                 }
                             )
-                            Text(
-                                text = "Skrip mcp.py diunduh otomatis dari HP untuk Claude Desktop / Cursor / Antigravity.",
-                                fontSize = 10.sp,
-                                color = Color(0xFF757575),
-                                modifier = Modifier.padding(top = 3.dp)
+                        }
+
+                        if (showAiBridgeInfo) {
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { showAiBridgeInfo = false },
+                                shape = RoundedCornerShape(0.dp),
+                                containerColor = StudioSurfaceElevated,
+                                title = {
+                                    Text(
+                                        text = "Info AI Bridge & MCP",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        text = "1. USB (ADB): Colok kabel USB ke PC lalu jalankan perintah adb forward. Endpoint PC: http://127.0.0.1:$aiBridgePort\n\n" +
+                                            "2. Wi-Fi LAN: Akses langsung melalui jaringan Wi-Fi lokal.\n\n" +
+                                            "3. MCP Server: Jalankan perintah curl di terminal PC untuk mengunduh dan menjalankan mcp.py secara otomatis (Claude Desktop / Cursor / Antigravity).",
+                                        fontSize = 12.sp,
+                                        color = Color(0xFFB0B0B0)
+                                    )
+                                },
+                                confirmButton = {
+                                    androidx.compose.material3.TextButton(onClick = { showAiBridgeInfo = false }) {
+                                        Text("Tutup", color = Color.White, fontSize = 12.sp)
+                                    }
+                                }
                             )
                         }
                     }
@@ -375,35 +389,47 @@ fun SettingsScreen(
                 // =====================================================================
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(0.dp),
                     colors = CardDefaults.cardColors(containerColor = StudioSurfaceElevated),
                     border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(StudioBorder))
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(8.dp)) {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Sensitivitas Sentuhan (1:1)",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = Color.White
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Tune,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Sensitivitas Sentuhan (1:1)",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = Color.White
+                                )
+                            }
+                            IconButton(
+                                onClick = onResetSensitivity,
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.RestartAlt,
+                                    contentDescription = "Reset Sensitivitas",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
 
-                        Text(
-                            text = "Rasio 1.0x adalah respons 1:1 langsung terhadap sapuan jari di layar.",
-                            fontSize = 11.sp,
-                            color = Color(0xFF9E9E9E),
-                            modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
-                        )
+                        Spacer(modifier = Modifier.height(6.dp))
 
                         // 1. Orbit
                         val isOrbitOne = abs(sensitivity.orbit - 1.0f) < 0.05f
@@ -458,153 +484,6 @@ fun SettingsScreen(
                             badgeText = if (isTwistOne) "1:1 " else null,
                             containerColor = Color(0xFF1E1E1E)
                         )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        OutlinedButton(
-                            onClick = onResetSensitivity,
-                            modifier = Modifier.fillMaxWidth().height(36.dp),
-                            shape = RoundedCornerShape(6.dp),
-                            border = androidx.compose.foundation.BorderStroke(0.8.dp, StudioBorder),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.RestartAlt,
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp),
-                                tint = Color(0xFFB0B0B0)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Reset Sensitivitas ke Default (1:1)", fontSize = 11.sp, color = Color(0xFFE0E0E0))
-                        }
-                    }
-                }
-
-                // =====================================================================
-                // SECTION 3: PREFERENSI VIEWPORT & SHADING
-                // =====================================================================
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = StudioSurfaceElevated),
-                    border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(StudioBorder))
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ViewInAr,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Preferensi Viewport 3D",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = Color.White
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Snapping Toggle
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(6.dp))
-                                .clickable { onToggleSnapping() }
-                                .padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text("Grid / Unit Snapping", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Medium)
-                                Text("Kunci pergerakan translasi/rotasi ke grid", fontSize = 10.sp, color = Color(0xFF9E9E9E))
-                            }
-                            Switch(
-                                checked = isSnapping,
-                                onCheckedChange = { onToggleSnapping() },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF4A4A4A),
-                                    uncheckedThumbColor = Color(0xFF9E9E9E),
-                                    uncheckedTrackColor = Color(0xFF222222)
-                                )
-                            )
-                        }
-
-                        HorizontalDivider(color = StudioBorder.copy(alpha = 0.4f), thickness = 0.5.dp, modifier = Modifier.padding(vertical = 4.dp))
-
-                        // Transparent View Toggle
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(6.dp))
-                                .clickable { onToggleTransparentView() }
-                                .padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text("Tampilan Transparan (X-Ray)", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Medium)
-                                Text("Tembus pandang geometri dalam viewport", fontSize = 10.sp, color = Color(0xFF9E9E9E))
-                            }
-                            Switch(
-                                checked = isTransparentView,
-                                onCheckedChange = { onToggleTransparentView() },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF4A4A4A),
-                                    uncheckedThumbColor = Color(0xFF9E9E9E),
-                                    uncheckedTrackColor = Color(0xFF222222)
-                                )
-                            )
-                        }
-
-                        HorizontalDivider(color = StudioBorder.copy(alpha = 0.4f), thickness = 0.5.dp, modifier = Modifier.padding(vertical = 4.dp))
-
-                        // Shading Mode Selector
-                        Text(
-                            text = "Mode Shading:",
-                            fontSize = 11.sp,
-                            color = Color(0xFF9E9E9E),
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            val modes = listOf(
-                                ShadingMode.WIREFRAME to "Wire",
-                                ShadingMode.CLAY to "Clay",
-                                ShadingMode.MATERIAL to "Material",
-                                ShadingMode.STUDIO_RENDER to "Render"
-                            )
-                            for ((m, label) in modes) {
-                                val isSelected = shadingMode == m
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(if (isSelected) Color(0xFFE0E0E0) else Color(0xFF202020))
-                                        .border(0.8.dp, if (isSelected) Color(0xFFE0E0E0) else StudioBorder, RoundedCornerShape(6.dp))
-                                        .clickable { onShadingModeChanged(m) }
-                                        .padding(vertical = 7.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) Color(0xFF161616) else Color(0xFFE0E0E0)
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -627,9 +506,9 @@ private fun CodeSnippetBox(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(Color(0xFF1B1B1B))
-            .border(0.8.dp, Color(0xFF333333), RoundedCornerShape(6.dp))
+            .border(0.8.dp, Color(0xFF333333), RoundedCornerShape(0.dp))
             .padding(horizontal = 10.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -662,9 +541,9 @@ private fun CodeSnippetBox(
 
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(Color(0xFF282828))
-                    .border(0.6.dp, Color(0xFF404040), RoundedCornerShape(4.dp))
+                    .border(0.6.dp, Color(0xFF404040), RoundedCornerShape(0.dp))
                     .clickable { onCopy() }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {

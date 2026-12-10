@@ -73,7 +73,8 @@ fun OutlinerSheet(
     onDuplicateSelected: () -> Unit,
     onGroupSelected: () -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    @Suppress("UNUSED_PARAMETER") sceneRevision: Int = 0
 ) {
     Surface(
         modifier = modifier
@@ -81,13 +82,13 @@ fun OutlinerSheet(
             .heightIn(max = 420.dp)
             .testTag("outliner_sheet"),
         color = StudioSurface.copy(alpha = 0.70f),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(0.dp),
         shadowElevation = 10.dp,
         border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(StudioBorder))
     ) {
         Column(
             modifier = Modifier
-                .padding(12.dp)
+                .padding(6.dp)
                 .wrapContentHeight()
         ) {
             // 1. Tree list of nodes (di atas, mengembang ke atas sesuai jumlah item)
@@ -217,7 +218,7 @@ fun NodeTreeItem(
                     else -> Color(0xFF181C28)
                 }
             ),
-            shape = RoundedCornerShape(6.dp),
+            shape = RoundedCornerShape(0.dp),
             border = if (isSelected) CardDefaults.outlinedCardBorder().copy(brush = SolidColor(SelectionHighlight)) else null
         ) {
             Row(

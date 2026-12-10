@@ -1,5 +1,7 @@
 package com.example.studio3d.feature.editor.tools.modeling
 
+import com.example.studio3d.feature.editor.panel.BasicThinSlider
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -63,15 +65,15 @@ fun ExtrudeSliderPopup(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(StudioSurface.copy(alpha = 0.95f))
-                    .border(1.dp, StudioBorder, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .border(1.dp, StudioBorder, RoundedCornerShape(0.dp))
+                    .padding(horizontal = 8.dp, vertical = 12.dp)
             ) {
                 // Header row
                 Row(
@@ -89,7 +91,7 @@ fun ExtrudeSliderPopup(
                         Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(RoundedCornerShape(0.dp))
                                 .background(StudioSurfaceElevated)
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
@@ -105,15 +107,15 @@ fun ExtrudeSliderPopup(
 
                     // Action buttons
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Flip / Invert Direction Button (+ / -)
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(0.dp))
                                 .background(StudioSurfaceElevated)
-                                .border(1.dp, StudioBorder, RoundedCornerShape(8.dp))
+                                .border(1.dp, StudioBorder, RoundedCornerShape(0.dp))
                                 .clickable { onInvertSign() }
                                 .padding(horizontal = 9.dp, vertical = 5.dp),
                             contentAlignment = Alignment.Center
@@ -166,15 +168,11 @@ fun ExtrudeSliderPopup(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 // Continuous Slider (-1.5m s/d +1.5m)
-                Slider(
+                BasicThinSlider(
                     value = distance,
                     onValueChange = onDistanceChange,
                     valueRange = -1.5f..1.5f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = Color.White,
-                        inactiveTrackColor = StudioBorder
-                    ),
+                    accentColor = Color.White,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

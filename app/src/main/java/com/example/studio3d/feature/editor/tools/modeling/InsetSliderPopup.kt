@@ -1,5 +1,7 @@
 package com.example.studio3d.feature.editor.tools.modeling
 
+import com.example.studio3d.feature.editor.panel.BasicThinSlider
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -63,15 +65,15 @@ fun InsetSliderPopup(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(StudioSurface.copy(alpha = 0.95f))
-                    .border(1.dp, StudioBorder, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .border(1.dp, StudioBorder, RoundedCornerShape(0.dp))
+                    .padding(horizontal = 8.dp, vertical = 12.dp)
             ) {
                 // Header row
                 Row(
@@ -89,7 +91,7 @@ fun InsetSliderPopup(
                         Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(RoundedCornerShape(0.dp))
                                 .background(StudioSurfaceElevated)
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
@@ -104,18 +106,18 @@ fun InsetSliderPopup(
 
                     // Action buttons
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Mode Switch Button (Next to Cancel button)
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(0.dp))
                                 .background(if (evenThickness) Color(0xFF333333) else StudioSurfaceElevated)
                                 .border(
                                     1.dp,
                                     if (evenThickness) Color.White else StudioBorder,
-                                    RoundedCornerShape(8.dp)
+                                    RoundedCornerShape(0.dp)
                                 )
                                 .clickable { onToggleEvenThickness() }
                                 .padding(horizontal = 9.dp, vertical = 5.dp),
@@ -169,15 +171,11 @@ fun InsetSliderPopup(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 // Continuous Slider
-                Slider(
+                BasicThinSlider(
                     value = ratio,
                     onValueChange = onRatioChange,
                     valueRange = 0.02f..0.45f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = Color.White,
-                        inactiveTrackColor = StudioBorder
-                    ),
+                    accentColor = Color.White,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

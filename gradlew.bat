@@ -26,6 +26,10 @@
 @rem Set local scope for the variables with windows NT shell
 if "%OS%"=="Windows_NT" setlocal
 
+set "ANDROID_PREFS_ROOT="
+if "%GRADLE_USER_HOME%"=="D:\.gradle" set "GRADLE_USER_HOME=%USERPROFILE%\.gradle"
+if not exist "%GRADLE_USER_HOME%" set "GRADLE_USER_HOME=%USERPROFILE%\.gradle"
+
 set DIRNAME=%~dp0
 if "%DIRNAME%"=="" set DIRNAME=.
 @rem This is normally unused

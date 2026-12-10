@@ -1,5 +1,7 @@
 package com.example.studio3d.feature.editor.tools.modeling
 
+import com.example.studio3d.feature.editor.panel.BasicThinSlider
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -68,15 +70,15 @@ fun BevelSliderPopup(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(0.dp))
                     .background(StudioSurface.copy(alpha = 0.95f))
-                    .border(1.dp, StudioBorder, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .border(1.dp, StudioBorder, RoundedCornerShape(0.dp))
+                    .padding(horizontal = 8.dp, vertical = 12.dp)
             ) {
                 // Header row
                 Row(
@@ -94,7 +96,7 @@ fun BevelSliderPopup(
                         Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(RoundedCornerShape(0.dp))
                                 .background(StudioSurfaceElevated)
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
@@ -115,7 +117,7 @@ fun BevelSliderPopup(
 
                     // Action buttons
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Cancel (✕)
@@ -177,15 +179,11 @@ fun BevelSliderPopup(
                     )
                 }
 
-                Slider(
+                BasicThinSlider(
                     value = offset,
                     onValueChange = { onOffsetChange((it * 100f).roundToInt() / 100f) },
                     valueRange = 0.01f..0.35f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = Color.White,
-                        inactiveTrackColor = StudioBorder
-                    ),
+                    accentColor = Color.White,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -210,16 +208,12 @@ fun BevelSliderPopup(
                     )
                 }
 
-                Slider(
+                BasicThinSlider(
                     value = segments.toFloat(),
                     onValueChange = { onSegmentsChange(it.roundToInt().coerceIn(1, 6)) },
                     valueRange = 1f..6f,
                     steps = 4, // 1, 2, 3, 4, 5, 6
-                    colors = SliderDefaults.colors(
-                        thumbColor = AccentCyan,
-                        activeTrackColor = AccentCyan,
-                        inactiveTrackColor = StudioBorder
-                    ),
+                    accentColor = AccentCyan,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -250,15 +244,11 @@ fun BevelSliderPopup(
                         )
                     }
 
-                    Slider(
+                    BasicThinSlider(
                         value = profile,
                         onValueChange = { onProfileChange((it * 100f).roundToInt() / 100f) },
                         valueRange = 0.15f..0.85f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = AccentCyan,
-                            activeTrackColor = AccentCyan,
-                            inactiveTrackColor = StudioBorder
-                        ),
+                        accentColor = AccentCyan,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

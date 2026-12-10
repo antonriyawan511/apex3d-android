@@ -65,6 +65,10 @@
 ##############################################################################
 
 # Attempt to set APP_HOME
+unset ANDROID_PREFS_ROOT 2>/dev/null || true
+if [ "$GRADLE_USER_HOME" = "D:\.gradle" ] || [ -n "$GRADLE_USER_HOME" -a ! -d "$GRADLE_USER_HOME" ]; then
+    export GRADLE_USER_HOME="${HOME}/.gradle"
+fi
 
 # Resolve links: $0 may be a link
 app_path=$0

@@ -110,8 +110,12 @@ fun TransformInspectorCard(
     node: SceneNode?,
     onTransformChanged: (Vector3, Vector3, Vector3) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sceneRevision: Int = 0
 ) {
+    // Read sceneRevision so Compose recomposes when mutable SceneNode transforms change
+    @Suppress("UNUSED_VARIABLE")
+    val revision = sceneRevision
     // 2. Hanya boleh ada SATU nilai aktif secara global di seluruh kategori
     var activeField by remember { mutableStateOf<ActiveNumericField?>(null) }
 
@@ -219,7 +223,7 @@ fun TransformInspectorCard(
             .fillMaxWidth()
             .testTag("transform_inspector_card"),
         color = Color(0x3310141E), // Full transparent with subtle dark tint
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(0.dp),
         shadowElevation = 8.dp,
         border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(AccentAmber.copy(alpha = 0.65f)))
     ) {
@@ -259,8 +263,8 @@ fun TransformInspectorCard(
                         Spacer(modifier = Modifier.width(6.dp))
                         Box(
                             modifier = Modifier
-                                .background(activeField!!.axis.color.copy(alpha = 0.25f), RoundedCornerShape(4.dp))
-                                .border(1.dp, activeField!!.axis.color.copy(alpha = 0.8f), RoundedCornerShape(4.dp))
+                                .background(activeField!!.axis.color.copy(alpha = 0.25f), RoundedCornerShape(0.dp))
+                                .border(1.dp, activeField!!.axis.color.copy(alpha = 0.8f), RoundedCornerShape(0.dp))
                                 .padding(horizontal = 4.dp, vertical = 1.dp)
                         ) {
                             Text(
@@ -288,7 +292,7 @@ fun TransformInspectorCard(
                             }
                             .testTag("transform_reset_button"),
                         color = Color(0x55281820),
-                        shape = RoundedCornerShape(4.dp),
+                        shape = RoundedCornerShape(0.dp),
                         border = BorderStroke(1.dp, Color(0xFFFF6B6B).copy(alpha = 0.6f))
                     ) {
                         Row(
@@ -339,7 +343,7 @@ fun TransformInspectorCard(
                     style = MaterialTheme.typography.bodySmall,
                     fontSize = 11.sp,
                     color = Color.LightGray,
-                    modifier = Modifier.padding(vertical = 12.dp)
+                    modifier = Modifier.padding(vertical = 6.dp)
                 )
             } else {
                 // 1. Position Row (X, Y, Z buttons)
@@ -422,7 +426,7 @@ fun TransformInspectorCard(
                             .clickable { isUniformScale = !isUniformScale }
                             .testTag("scale_uniform_toggle"),
                         color = if (isUniformScale) AccentCyan.copy(alpha = 0.25f) else Color(0xFF222834),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(0.dp),
                         border = BorderStroke(
                             1.dp,
                             if (isUniformScale) AccentCyan else StudioBorder
@@ -513,7 +517,7 @@ fun TransformInspectorCard(
                 }
             },
             containerColor = Color(0xFF1E2433),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(0.dp)
         )
     }
 }
@@ -530,6 +534,12 @@ fun TransformCategorySection(
     onOpenManualInput: (AxisComponent, Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val decimals = when (category) {
+        TransformCategory.POSITION -> 2
+        TransformCategory.ROTATION -> 1
+        TransformCategory.SCALE -> 2
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = category.title,
@@ -551,6 +561,7 @@ fun TransformCategorySection(
                 axis = AxisComponent.X,
                 value = currentVector.x,
                 isActive = isXActive,
+                decimals = decimals,
                 onClick = {
                     if (isXActive) {
                         onOpenManualInput(AxisComponent.X, currentVector.x)
@@ -567,6 +578,7 @@ fun TransformCategorySection(
                 axis = AxisComponent.Y,
                 value = currentVector.y,
                 isActive = isYActive,
+                decimals = decimals,
                 onClick = {
                     if (isYActive) {
                         onOpenManualInput(AxisComponent.Y, currentVector.y)
@@ -583,6 +595,7 @@ fun TransformCategorySection(
                 axis = AxisComponent.Z,
                 value = currentVector.z,
                 isActive = isZActive,
+                decimals = decimals,
                 onClick = {
                     if (isZActive) {
                         onOpenManualInput(AxisComponent.Z, currentVector.z)
@@ -605,7 +618,8 @@ fun NumericValueButton(
     value: Float,
     isActive: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    decimals: Int = 2
 ) {
     val backgroundColor = if (isActive) {
         axis.color.copy(alpha = 0.22f)
@@ -625,7 +639,7 @@ fun NumericValueButton(
             .clickable(onClick = onClick)
             .testTag("val_btn_${axis.label}"),
         color = backgroundColor,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(0.dp),
         border = BorderStroke(if (isActive) 1.5.dp else 1.dp, borderColor)
     ) {
         Row(
@@ -646,7 +660,7 @@ fun NumericValueButton(
 
             // Numeric Value (Monospace)
             Text(
-                text = String.format(Locale.US, "%.1f", value),
+                text = String.format(Locale.US, "%.${decimals}f", value),
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
@@ -730,7 +744,7 @@ fun GlobalStepButton(
                 )
             },
         color = bgColor,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(0.dp),
         border = BorderStroke(if (isPressed) 1.5.dp else 1.dp, borderColor)
     ) {
         // 5. Setiap tombol HANYA menampilkan SATU simbol di tengah tanpa duplikasi

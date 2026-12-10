@@ -120,6 +120,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -349,17 +350,21 @@ fun StudioScreen(
                         .align(Alignment.BottomStart)
                         .padding(start = 48.dp, end = 8.dp, bottom = 6.dp)
                 ) {
-                    TransformInspectorCard(
-                        node = if (modelingMode == ModelingMode.EDIT && hasEditSelection) {
-                            viewModel.getEditSelectionProxyNode()
-                        } else {
-                            selectedNode
-                        },
-                        onTransformChanged = { pos, rot, scale ->
-                            viewModel.updateSelectedTransform(pos, rot, scale)
-                        },
-                        onClose = { viewModel.dismissPanel() }
-                    )
+                    val activeNode = if (modelingMode == ModelingMode.EDIT && hasEditSelection) {
+                        viewModel.getEditSelectionProxyNode()
+                    } else {
+                        selectedNode
+                    }
+                    key(activeNode?.id) {
+                        TransformInspectorCard(
+                            node = activeNode,
+                            onTransformChanged = { pos, rot, scale ->
+                                viewModel.updateSelectedTransform(pos, rot, scale)
+                            },
+                            onClose = { viewModel.dismissPanel() },
+                            sceneRevision = sceneRevision
+                        )
+                    }
                 }
 
                 // Vertical T, S, X, Y, Z Perspective Buttons (StudioAxisBar)
@@ -389,17 +394,20 @@ fun StudioScreen(
                         .align(Alignment.BottomEnd)
                         .padding(bottom = 6.dp, end = 6.dp)
                 ) {
-                    OutlinerSheet(
-                        modifier = Modifier.wrapContentHeight(),
-                        nodes = sceneNodes,
-                        selectedNodeId = selectedNode?.id,
-                        onSelectNode = { viewModel.selectNode(it) },
-                        onToggleVisibility = { viewModel.toggleNodeVisibility(it) },
-                        onDeleteSelected = { viewModel.deleteSelected() },
-                        onDuplicateSelected = { viewModel.duplicateSelected() },
-                        onGroupSelected = { viewModel.groupSelected() },
-                        onClose = { viewModel.dismissPanel() }
-                    )
+                    key(selectedNode?.id) {
+                        OutlinerSheet(
+                            modifier = Modifier.wrapContentHeight(),
+                            nodes = sceneNodes,
+                            selectedNodeId = selectedNode?.id,
+                            onSelectNode = { viewModel.selectNode(it) },
+                            onToggleVisibility = { viewModel.toggleNodeVisibility(it) },
+                            onDeleteSelected = { viewModel.deleteSelected() },
+                            onDuplicateSelected = { viewModel.duplicateSelected() },
+                            onGroupSelected = { viewModel.groupSelected() },
+                            onClose = { viewModel.dismissPanel() },
+                            sceneRevision = sceneRevision
+                        )
+                    }
                 }
 
                 androidx.compose.animation.AnimatedVisibility(
@@ -411,23 +419,27 @@ fun StudioScreen(
                         .padding(vertical = 4.dp, horizontal = 6.dp)
                         .fillMaxHeight()
                 ) {
-                    InspectorSheet(
-                        modifier = Modifier.fillMaxHeight(),
-                        node = if (modelingMode == ModelingMode.EDIT && hasEditSelection) {
-                            viewModel.getEditSelectionProxyNode()
-                        } else {
-                            selectedNode
-                        },
-                        onTransformChanged = { pos, rot, scale ->
-                            viewModel.updateSelectedTransform(pos, rot, scale)
-                        },
-                        onMaterialChanged = { newMat ->
-                            viewModel.updateSelectedMaterial(newMat)
-                        },
-                        onSelectTexture = { texturePickerLauncher.launch("image/*") },
-                        onRemoveTexture = { viewModel.removeTextureFromSelected() },
-                        onClose = { viewModel.dismissPanel() }
-                    )
+                    val activeNode = if (modelingMode == ModelingMode.EDIT && hasEditSelection) {
+                        viewModel.getEditSelectionProxyNode()
+                    } else {
+                        selectedNode
+                    }
+                    key(activeNode?.id) {
+                        InspectorSheet(
+                            modifier = Modifier.fillMaxHeight(),
+                            node = activeNode,
+                            onTransformChanged = { pos, rot, scale ->
+                                viewModel.updateSelectedTransform(pos, rot, scale)
+                            },
+                            onMaterialChanged = { newMat ->
+                                viewModel.updateSelectedMaterial(newMat)
+                            },
+                            onSelectTexture = { texturePickerLauncher.launch("image/*") },
+                            onRemoveTexture = { viewModel.removeTextureFromSelected() },
+                            onClose = { viewModel.dismissPanel() },
+                            sceneRevision = sceneRevision
+                        )
+                    }
                 }
             }
 
@@ -715,7 +727,7 @@ fun StudioScreen(
             ) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = StudioSurfaceElevated),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(0.dp),
                     border = BorderStroke(1.dp, StudioBorder),
                     modifier = Modifier
                         .fillMaxWidth(0.85f)
@@ -782,7 +794,7 @@ fun StudioScreen(
                     }
                 },
                 containerColor = StudioSurfaceElevated,
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(0.dp)
             )
         }
     }

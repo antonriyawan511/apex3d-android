@@ -95,10 +95,10 @@ fun SettingsDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(6.dp)
                 .testTag("settings_dialog"),
             color = StudioSurface,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(0.dp),
             border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(StudioBorder))
         ) {
             Column(
@@ -114,7 +114,7 @@ fun SettingsDialog(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -215,7 +215,7 @@ fun SettingsDialog(
                     OutlinedButton(
                         onClick = onReset,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(0.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = Color.White
                         )
@@ -232,7 +232,7 @@ fun SettingsDialog(
                     Button(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(0.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AccentCyan,
                             contentColor = Color.Black
@@ -265,10 +265,10 @@ fun ProjectDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(8.dp)
                 .testTag("project_dialog"),
             color = StudioSurface,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(0.dp),
             border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(StudioBorder))
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
@@ -298,7 +298,7 @@ fun ProjectDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     OutlinedTextField(
                         value = filenameInput,
@@ -354,7 +354,7 @@ fun ProjectDialog(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("No saved projects found. Save one above!", style = MaterialTheme.typography.bodySmall, color = Color.Gray)

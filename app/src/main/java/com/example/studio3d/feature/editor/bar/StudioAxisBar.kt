@@ -109,8 +109,8 @@ fun StudioAxisBar(
                 )
 
                 // Y Perspective Button
-                val isYActive = isCameraOrthographic && (activeCameraPreset == CameraPreset.FRONT || activeCameraPreset == CameraPreset.BACK)
-                val yDirection = if (activeCameraPreset == CameraPreset.FRONT) "+Y" else if (activeCameraPreset == CameraPreset.BACK) "-Y" else null
+                val isYActive = isCameraOrthographic && (activeCameraPreset == CameraPreset.TOP || activeCameraPreset == CameraPreset.BOTTOM)
+                val yDirection = if (activeCameraPreset == CameraPreset.TOP) "+Y" else if (activeCameraPreset == CameraPreset.BOTTOM) "-Y" else null
                 AxisPerspectiveButton(
                     label = "Y",
                     axisColor = Color(0xFF69F0AE),
@@ -121,8 +121,8 @@ fun StudioAxisBar(
                 )
 
                 // Z Perspective Button
-                val isZActive = isCameraOrthographic && (activeCameraPreset == CameraPreset.TOP || activeCameraPreset == CameraPreset.BOTTOM)
-                val zDirection = if (activeCameraPreset == CameraPreset.TOP) "+Z" else if (activeCameraPreset == CameraPreset.BOTTOM) "-Z" else null
+                val isZActive = isCameraOrthographic && (activeCameraPreset == CameraPreset.FRONT || activeCameraPreset == CameraPreset.BACK)
+                val zDirection = if (activeCameraPreset == CameraPreset.FRONT) "+Z" else if (activeCameraPreset == CameraPreset.BACK) "-Z" else null
                 AxisPerspectiveButton(
                     label = "Z",
                     axisColor = Color(0xFF40C4FF),

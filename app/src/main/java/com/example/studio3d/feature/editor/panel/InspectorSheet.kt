@@ -91,18 +91,11 @@ fun InspectorSheet(
     modifier: Modifier = Modifier,
     @Suppress("UNUSED_PARAMETER") sceneRevision: Int = 0
 ) {
-    Surface(
+    StudioBoxPanel(
         modifier = modifier
             .width(290.dp)
-            .testTag("inspector_sheet"),
-        color = StudioSurface.copy(alpha = 0.70f),
-        shape = RoundedCornerShape(0.dp),
-        shadowElevation = 12.dp,
-        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(StudioBorder))
+            .testTag("inspector_sheet")
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
             // Header - Always visible regardless of object selection
             Row(
                 modifier = Modifier
@@ -455,5 +448,4 @@ fun InspectorSheet(
                 }
             }
         }
-    }
 }

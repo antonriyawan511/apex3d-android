@@ -347,6 +347,76 @@ class AiCommandDispatcher(private val viewModel: StudioViewModel) {
                 res.put("status", "success")
             }
 
+            "rename_node" -> {
+                val query = params.optString("node_id", params.optString("name", ""))
+                val node = if (query.isNotEmpty()) viewModel.sceneGraph.findNodeByNameOrId(query) else viewModel.sceneGraph.getSelectedNode()
+                val newName = params.optString("new_name", "")
+                if (node == null || newName.isBlank()) {
+                    return errorResponse("Node not found or new_name is empty")
+                }
+                viewModel.renameNode(node.id, newName)
+                res.put("status", "success")
+                res.put("node_id", node.id)
+                res.put("name", newName)
+            }
+
+            "select_node" -> {
+                val query = params.optString("node_id", params.optString("name", ""))
+                val node = viewModel.sceneGraph.findNodeByNameOrId(query)
+                    ?: return errorResponse("Node not found: $query")
+                viewModel.selectNode(node.id)
+                res.put("status", "success")
+                res.put("node_id", node.id)
+                res.put("name", node.name)
+            }
+
+            "duplicate_node" -> {
+                val query = params.optString("node_id", "")
+                if (query.isNotEmpty()) {
+                    val node = viewModel.sceneGraph.findNodeByNameOrId(query)
+                        ?: return errorResponse("Node not found: $query")
+                    viewModel.selectNode(node.id)
+                }
+                viewModel.duplicateSelected()
+                res.put("status", "success")
+            }
+
+            "set_parent" -> {
+                val nodeId = params.optString("node_id", "")
+                val node = if (nodeId.isNotEmpty()) viewModel.sceneGraph.findNodeByNameOrId(nodeId) else viewModel.sceneGraph.getSelectedNode()
+                if (node == null) return errorResponse("Node not found")
+                val parentQuery = params.optString("parent_id", "")
+                val parentId = if (parentQuery.isEmpty() || parentQuery == "null") null else viewModel.sceneGraph.findNodeByNameOrId(parentQuery)?.id
+                viewModel.reparentNode(node.id, parentId)
+                res.put("status", "success")
+            }
+
+            "set_visibility" -> {
+                val query = params.optString("node_id", "")
+                val node = if (query.isNotEmpty()) viewModel.sceneGraph.findNodeByNameOrId(query) else viewModel.sceneGraph.getSelectedNode()
+                if (node == null) return errorResponse("Node not found")
+                val visible = params.optBoolean("visible", !node.isVisible)
+                if (node.isVisible != visible) viewModel.toggleNodeVisibility(node.id)
+                res.put("status", "success")
+            }
+
+            "set_locked" -> {
+                val query = params.optString("node_id", "")
+                val node = if (query.isNotEmpty()) viewModel.sceneGraph.findNodeByNameOrId(query) else viewModel.sceneGraph.getSelectedNode()
+                if (node == null) return errorResponse("Node not found")
+                val locked = params.optBoolean("locked", !node.isLocked)
+                if (node.isLocked != locked) viewModel.toggleNodeLock(node.id)
+                res.put("status", "success")
+            }
+
+            "focus_node" -> {
+                val query = params.optString("node_id", "")
+                val node = if (query.isNotEmpty()) viewModel.sceneGraph.findNodeByNameOrId(query) else viewModel.sceneGraph.getSelectedNode()
+                if (node == null) return errorResponse("Node not found")
+                viewModel.focusNode(node.id)
+                res.put("status", "success")
+            }
+
             "merge_vertices" -> {
                 viewModel.mergeSelectedVertices()
                 res.put("status", "success")
@@ -504,6 +574,13 @@ class AiCommandDispatcher(private val viewModel: StudioViewModel) {
             put("set_camera", "azimuth: float, elevation: float, distance: float")
             put("set_camera_preset", "preset: 'TOP' | 'FRONT' | 'RIGHT' | 'BACK' | 'BOTTOM' | 'LEFT' | 'PERSPECTIVE'")
             put("delete", "Delete selected node or selected mesh components")
+            put("rename_node", "node_id/name (optional), new_name: string")
+            put("select_node", "node_id or name: string")
+            put("duplicate_node", "node_id (optional)")
+            put("set_parent", "node_id (optional), parent_id: string | null")
+            put("set_visibility", "node_id (optional), visible: boolean")
+            put("set_locked", "node_id (optional), locked: boolean")
+            put("focus_node", "node_id (optional)")
             put("merge_vertices", "Merge coincident vertices")
             put("undo", "Undo last command")
             put("redo", "Redo last undone command")

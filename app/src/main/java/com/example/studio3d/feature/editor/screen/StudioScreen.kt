@@ -160,7 +160,6 @@ fun StudioScreen(
     val isSnapping by viewModel.isSnapping.collectAsState()
     val isTransparentView by viewModel.isTransparentView.collectAsState()
     val selectedNode by viewModel.selectedNode.collectAsState()
-    val sceneNodes by viewModel.sceneNodes.collectAsState()
     val activePanel by viewModel.activePanel.collectAsState()
     val projectName by viewModel.projectName.collectAsState()
     val activeCameraPreset by viewModel.activeCameraPreset.collectAsState()
@@ -188,6 +187,13 @@ fun StudioScreen(
     val aiBridgeRunning by viewModel.aiBridgeRunning.collectAsState()
     val aiBridgeIp by viewModel.aiBridgeIp.collectAsState()
     val sceneRevision by viewModel.sceneRevision.collectAsState()
+    val viewportRevision by viewModel.viewportRevision.collectAsState()
+
+    // Penanda render GL terakhir. requestRender() hanya dipanggil saat
+    // viewportRevision berubah, bukan setiap recompose / setiap perubahan
+    // hierarchy (rename/lock/reorder/reparent). intArray (bukan State)
+    // supaya tulis di dalam update AndroidView tidak memicu recompose.
+    val lastRenderedViewportRev = remember { intArrayOf(-1) }
 
     // Popup & Hybrid Gesture States
     var isTransformPanelOpen by remember { mutableStateOf(false) }
@@ -292,7 +298,26 @@ fun StudioScreen(
                 view.onEditSelectionChanged = {
                     viewModel.notifyEditSelectionChanged()
                 }
-                view.requestRender()
+                // Jeda render GL berkelanjutan saat ada panel terbuka
+                // (Outliner / Inspector / Settings / dialog): viewport
+                // tertutup overlay penutup panel sehingga sentuhan GL
+                // sudah diblokir, dan render terus-menerus hanya berebut
+                // CPU/GPU dengan Compose di HP low-end. Idempotent
+                // (setPaused tidak melakukan apa-apa kalau mode sama),
+                // dan saat panel ditutup mode kembali CONTINUOUSLY +
+                // requestRender sekali. Saat dijeda, perubahan viewport
+                // (visibility/seleksi) tetap merender satu frame lewat
+                // requestRender() di bawah (mode WHEN_DIRTY).
+                view.setPaused(activePanel != ActivePanel.NONE)
+                // Render ulang HANYA kalau viewport benar-benar berubah
+                // (transform / camera / shading / visibility / seleksi).
+                // Perubahan hierarchy-only (rename/lock/reorder/reparent)
+                // tidak menaikkan viewportRevision, jadi update AndroidView
+                // yang terpicu recompose tidak memaksa render GL lagi.
+                if (viewportRevision != lastRenderedViewportRev[0]) {
+                    lastRenderedViewportRev[0] = viewportRevision
+                    view.requestRender()
+                }
             }
         )
 
@@ -386,29 +411,16 @@ fun StudioScreen(
                 )
 
                 // Sliding Side Panels: Outliner & Inspector (di sebelah kanan Middle Box)
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = activePanel == ActivePanel.OUTLINER,
-                    enter = slideInHorizontally(initialOffsetX = { it }),
-                    exit = slideOutHorizontally(targetOffsetX = { it }),
+                // Outliner dipisah ke OutlinerPanel di bawah: sceneNodes
+                // & collapsedOutlinerGroups di-collect di sana, supaya
+                // perubahan hierarchy tidak dibaca di level atas
+                // StudioScreen. Modifier align dibuat di sini (BoxScope).
+                OutlinerPanel(
+                    viewModel = viewModel,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(bottom = 6.dp, end = 6.dp)
-                ) {
-                    key(selectedNode?.id) {
-                        OutlinerSheet(
-                            modifier = Modifier.wrapContentHeight(),
-                            nodes = sceneNodes,
-                            selectedNodeId = selectedNode?.id,
-                            onSelectNode = { viewModel.selectNode(it) },
-                            onToggleVisibility = { viewModel.toggleNodeVisibility(it) },
-                            onDeleteSelected = { viewModel.deleteSelected() },
-                            onDuplicateSelected = { viewModel.duplicateSelected() },
-                            onGroupSelected = { viewModel.groupSelected() },
-                            onClose = { viewModel.dismissPanel() },
-                            sceneRevision = sceneRevision
-                        )
-                    }
-                }
+                )
 
                 androidx.compose.animation.AnimatedVisibility(
                     visible = activePanel == ActivePanel.INSPECTOR,
@@ -701,6 +713,7 @@ fun StudioScreen(
                 onPanChanged = { viewModel.updatePanSensitivity(it) },
                 onZoomChanged = { viewModel.updateZoomSensitivity(it) },
                 onTwistOrbitChanged = { viewModel.updateTwistOrbitSensitivity(it) },
+                onSnapChanged = { viewModel.updateSnapSensitivity(it) },
                 onResetSensitivity = { viewModel.resetGestureSensitivity() },
                 isAiBridgeRunning = aiBridgeRunning,
                 aiBridgeIp = aiBridgeIp,
@@ -797,5 +810,56 @@ fun StudioScreen(
                 shape = RoundedCornerShape(0.dp)
             )
         }
+    }
+}
+
+/**
+ * Host panel Outliner, dipisah dari body StudioScreen supaya state
+ * hierarchy (sceneNodes, collapsedOutlinerGroups) hanya di-collect di
+ * sini — perubahan hierarchy tidak lagi memaksa body StudioScreen
+ * membaca state itu di level atas. sceneRevision & selectedNode masih
+ * di-collect di StudioScreen (dipakai Inspector / Transform card /
+ * BottomBar); isolasi penuh sceneRevision adalah langkah berikutnya.
+ *
+ * TANPA key(selectedNode): key() membuat seluruh OutlinerSheet
+ * ter-dispose + dibuat ulang setiap kali seleksi berubah, sehingga
+ * searchQuery, drag state, dan collapsed state hilang. Collapsed
+ * state kini dipegang ViewModel agar tahan sheet ditutup.
+ */
+@Composable
+private fun OutlinerPanel(
+    viewModel: StudioViewModel,
+    modifier: Modifier = Modifier
+) {
+    val activePanel by viewModel.activePanel.collectAsState()
+    val sceneNodes by viewModel.sceneNodes.collectAsState()
+    val selectedNode by viewModel.selectedNode.collectAsState()
+    val sceneRevision by viewModel.sceneRevision.collectAsState()
+    val collapsedOutlinerGroups by viewModel.collapsedOutlinerGroups.collectAsState()
+
+    androidx.compose.animation.AnimatedVisibility(
+        visible = activePanel == ActivePanel.OUTLINER,
+        enter = slideInHorizontally(initialOffsetX = { it }),
+        exit = slideOutHorizontally(targetOffsetX = { it }),
+        modifier = modifier
+    ) {
+        OutlinerSheet(
+            modifier = Modifier.wrapContentHeight(),
+            nodes = sceneNodes,
+            selectedNodeId = selectedNode?.id,
+            onSelectNode = { viewModel.selectNode(it) },
+            onToggleVisibility = { viewModel.toggleNodeVisibility(it) },
+            onDeleteSelected = { viewModel.deleteSelected() },
+            onDuplicateSelected = { viewModel.duplicateSelected() },
+            onGroupSelected = { viewModel.groupSelected() },
+            onClose = { viewModel.dismissPanel() },
+            onRenameNode = { id, name -> viewModel.renameNode(id, name) },
+            onToggleLock = { viewModel.toggleNodeLock(it) },
+            onFocusNode = { viewModel.focusNode(it) },
+            onReorderNode = { id, targetId, placeAfter, intoGroup -> viewModel.reorderNode(id, targetId, placeAfter, intoGroup) },
+            collapsedGroups = collapsedOutlinerGroups,
+            onToggleExpand = { viewModel.toggleOutlinerGroup(it) },
+            sceneRevision = sceneRevision
+        )
     }
 }

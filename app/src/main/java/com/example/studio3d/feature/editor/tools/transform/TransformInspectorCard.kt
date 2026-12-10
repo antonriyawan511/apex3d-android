@@ -216,22 +216,13 @@ fun TransformInspectorCard(
         editingField = null
     }
 
-    // Main Card Surface (Full Transparent / Translucent)
-    Surface(
+    StudioBoxPanel(
         modifier = modifier
             .widthIn(min = 280.dp, max = 340.dp)
             .fillMaxWidth()
             .testTag("transform_inspector_card"),
-        color = Color(0x3310141E), // Full transparent with subtle dark tint
-        shape = RoundedCornerShape(0.dp),
-        shadowElevation = 8.dp,
-        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(AccentAmber.copy(alpha = 0.65f)))
+        borderColor = StudioBorder
     ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 10.dp, vertical = 8.dp)
-                .fillMaxWidth()
-        ) {
             // Header Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -458,7 +449,6 @@ fun TransformInspectorCard(
                     )
                 }
             }
-        }
     }
 
     // Dialog Input Angka Manual melalui tombol nilai

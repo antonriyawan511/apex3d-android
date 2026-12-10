@@ -12,7 +12,13 @@ import com.example.studio3d.core.engine.ShadingMode
 import com.example.studio3d.core.history.AddNodeCommand
 import com.example.studio3d.core.history.CommandHistory
 import com.example.studio3d.core.history.DeleteNodeCommand
+import com.example.studio3d.core.history.DuplicateNodesCommand
 import com.example.studio3d.core.history.GroupNodesCommand
+import com.example.studio3d.core.history.RenameNodeCommand
+import com.example.studio3d.core.history.ReorderCommand
+import com.example.studio3d.core.history.ReparentCommand
+import com.example.studio3d.core.history.ToggleLockCommand
+import com.example.studio3d.core.history.ToggleVisibilityCommand
 import com.example.studio3d.core.math.Vector3
 import com.example.studio3d.core.preferences.StudioPreferences
 import com.example.studio3d.core.scene.Material
@@ -137,6 +143,36 @@ class StudioViewModel : ViewModel() {
     private val _sceneRevision = MutableStateFlow(0)
     val sceneRevision: StateFlow<Int> = _sceneRevision.asStateFlow()
 
+    // Revisi yang BUTUH render ulang OpenGL (transform / camera / shading /
+    // visibility / seleksi). Aksi hierarchy-only (rename, lock, reorder,
+    // reparent — world transform dipertahankan) TIDAK menaikkan ini, jadi
+    // StudioScreen tidak memaksa requestRender() setiap edit Outliner.
+    // _sceneRevision di atas tetap naik setiap refresh karena node dimutasi
+    // in-place: Outliner/Inspector butuh recompose untuk membaca field
+    // baru (nama, ikon mata/gembok), dan StateFlow tidak akan emit kalau
+    // list-nya equal.
+    private val _viewportRevision = MutableStateFlow(0)
+    val viewportRevision: StateFlow<Int> = _viewportRevision.asStateFlow()
+
+    // Cache urutan/id terakhir supaya refresh tidak membangun list baru
+    // kalau struktur tidak berubah (lihat refreshSceneState).
+    private var lastSceneNodeIds: List<String> = emptyList()
+
+    // Collapsed state Outliner di-hoist ke ViewModel agar tidak hilang saat
+    // sheet ditutup / seleksi berubah (sebelumnya remember lokal di
+    // OutlinerSheet yang ter-reset setiap kali sheet keluar dari komposisi).
+    private val _collapsedOutlinerGroups = MutableStateFlow<Set<String>>(emptySet())
+    val collapsedOutlinerGroups: StateFlow<Set<String>> = _collapsedOutlinerGroups.asStateFlow()
+
+    fun toggleOutlinerGroup(groupId: String) {
+        _collapsedOutlinerGroups.value =
+            if (groupId in _collapsedOutlinerGroups.value) {
+                _collapsedOutlinerGroups.value - groupId
+            } else {
+                _collapsedOutlinerGroups.value + groupId
+            }
+    }
+
     private val _activePanel = MutableStateFlow(ActivePanel.NONE)
     val activePanel: StateFlow<ActivePanel> = _activePanel.asStateFlow()
 
@@ -169,13 +205,31 @@ class StudioViewModel : ViewModel() {
     }
 
     // --- Scene & Hierarchy Management ---
-    fun refreshSceneState() {
-        val nodesList = sceneGraph.nodes.values.toList()
-        _sceneNodes.value = nodesList
+    fun refreshSceneState(needsRender: Boolean = true) {
+        // Hanya bangun list node baru kalau struktur (urutan/id) berubah.
+        // Mutasi field in-place (rename/visibility/lock) tetap terlihat
+        // karena _sceneRevision di bawah selalu naik; dan kalaupun list
+        // di-set ulang dengan isi yang sama, StateFlow menahan emisi
+        // karena nilainya equal — jadi set ulang yang sama tidak memicu
+        // recompose tambahan. Jujur: toList() node tetap dibangun saat
+        // struktur berubah; penghematan utama adalah (a) drag tidak lagi
+        // memanggil refresh per step, (b) hierarchy-only tidak memaksa
+        // render GL via viewportRevision.
+        val ids = sceneGraph.nodes.keys.toList()
+        if (ids != lastSceneNodeIds) {
+            lastSceneNodeIds = ids
+            _sceneNodes.value = sceneGraph.nodes.values.toList()
+        }
         val curSelected = sceneGraph.getSelectedNode()
         _selectedNode.value = curSelected
         selectionController.updateSelectionCounts(curSelected)
+        // Buang collapsed id yang node-nya sudah tidak ada (mis. setelah delete).
+        val alive = sceneGraph.nodes.keys
+        if (_collapsedOutlinerGroups.value.any { it !in alive }) {
+            _collapsedOutlinerGroups.value = _collapsedOutlinerGroups.value.intersect(alive)
+        }
         _sceneRevision.value++
+        if (needsRender) _viewportRevision.value++
     }
 
     fun selectNode(id: String?) {
@@ -202,7 +256,9 @@ class StudioViewModel : ViewModel() {
         val mat = Material.studioClay()
         val node = SceneNode(
             id = UUID.randomUUID().toString(),
-            name = "$name ${sceneGraph.nodes.size + 1}",
+            // Nama unik (cek nama yang sudah ada), bukan nodes.size + 1
+            // yang tabrakan setelah ada node yang dihapus.
+            name = sceneGraph.uniqueName(name),
             position = Vector3(0f, 0.5f, 0f),
             meshType = type,
             material = mat
@@ -227,9 +283,9 @@ class StudioViewModel : ViewModel() {
 
     fun duplicateSelected() {
         val selected = sceneGraph.getSelectedNode() ?: return
-        val clone = selected.deepCopy()
-        clone.position = clone.position + Vector3(0.5f, 0f, 0.5f)
-        history.execute(AddNodeCommand(sceneGraph, clone, selected.parentId))
+        // Satu langkah undo = seluruh subtree duplikat hilang.
+        // (Sebelumnya: deepCopy dangkal -> child grup hilang.)
+        history.execute(DuplicateNodesCommand(sceneGraph, selected.id))
         refreshSceneState()
         showStatus("Duplikat dibuat", NotificationType.SUCCESS)
     }
@@ -242,8 +298,64 @@ class StudioViewModel : ViewModel() {
     }
 
     fun toggleNodeVisibility(nodeId: String) {
+        if (!sceneGraph.nodes.containsKey(nodeId)) return
+        // Undoable: snapshot flag seluruh subtree disimpan di command.
+        history.execute(ToggleVisibilityCommand(sceneGraph, nodeId))
+        refreshSceneState()
+    }
+
+    fun renameNode(nodeId: String, newName: String) {
         val node = sceneGraph.nodes[nodeId] ?: return
-        node.isVisible = !node.isVisible
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty() || trimmed == node.name) return
+        history.execute(RenameNodeCommand(sceneGraph, nodeId, trimmed))
+        // Hierarchy-only: nama tidak mengubah gambar viewport.
+        refreshSceneState(needsRender = false)
+        showStatus("Nama diubah ke $trimmed", NotificationType.INFO)
+    }
+
+    fun toggleNodeLock(nodeId: String) {
+        if (!sceneGraph.nodes.containsKey(nodeId)) return
+        history.execute(ToggleLockCommand(sceneGraph, nodeId))
+        // Hierarchy-only: gembok tidak mengubah gambar viewport.
+        refreshSceneState(needsRender = false)
+    }
+
+    fun reparentNode(nodeId: String, newParentId: String?) {
+        if (nodeId == newParentId) return
+        if (!sceneGraph.nodes.containsKey(nodeId)) return
+        if (newParentId != null && !sceneGraph.nodes.containsKey(newParentId)) return
+        history.execute(ReparentCommand(sceneGraph, nodeId, newParentId))
+        // Hierarchy-only: reparent mempertahankan world transform,
+        // jadi gambar viewport tidak berubah.
+        refreshSceneState(needsRender = false)
+    }
+
+    fun reorderNode(nodeId: String, targetNodeId: String, placeAfter: Boolean, intoExpandedGroup: Boolean) {
+        if (nodeId == targetNodeId) return
+        if (!sceneGraph.nodes.containsKey(nodeId)) return
+        if (!sceneGraph.nodes.containsKey(targetNodeId)) return
+        history.execute(ReorderCommand(sceneGraph, nodeId, targetNodeId, placeAfter, intoExpandedGroup))
+        // Hierarchy-only: urutan / parent berubah tapi world transform
+        // dipertahankan, jadi gambar viewport tidak berubah.
+        refreshSceneState(needsRender = false)
+    }
+
+    fun groupNodes(ids: List<String>, groupName: String = "Group") {
+        if (ids.isEmpty()) return
+        // Lewat GroupNodesCommand agar group multi-node bisa di-undo.
+        // (Sebelumnya langsung sceneGraph.groupSelected -> tidak undoable.)
+        history.execute(GroupNodesCommand(sceneGraph, ids, groupName))
+        refreshSceneState()
+        showStatus("Grup '$groupName' dibuat", NotificationType.SUCCESS)
+    }
+
+    fun focusNode(nodeId: String) {
+        val node = sceneGraph.nodes[nodeId] ?: return
+        // World position, bukan local — untuk child di dalam grup,
+        // kamera harus menuju posisi dunia-nya, bukan posisi lokal.
+        camera.target = node.getWorldPosition(sceneGraph.nodes)
+        camera.updateMatrices()
         refreshSceneState()
     }
 
@@ -287,6 +399,9 @@ class StudioViewModel : ViewModel() {
         selectionController.updateSelectionCounts(sceneGraph.getSelectedNode())
         transformController.resetVertexTransformSession()
         _sceneRevision.value++
+        // Highlight seleksi edit dirender di GL, jadi butuh render ulang
+        // (dulu ikut naik lewat sceneRevision; sekarang dipisah).
+        _viewportRevision.value++
     }
 
     fun getEditSelectionProxyNode(): SceneNode? =
@@ -318,7 +433,7 @@ class StudioViewModel : ViewModel() {
             newPos = newPos,
             newRot = newRot,
             newScale = newScale,
-            onMeshDirty = { _sceneRevision.value++ },
+            onMeshDirty = { _sceneRevision.value++; _viewportRevision.value++ },
             onSceneChanged = { refreshSceneState() }
         )
     }
@@ -1042,6 +1157,12 @@ class StudioViewModel : ViewModel() {
 
     fun updateTwistOrbitSensitivity(value: Float) {
         val updated = _gestureSensitivity.value.copy(twistOrbit = value)
+        _gestureSensitivity.value = updated
+        prefs?.gestureSensitivity = updated
+    }
+
+    fun updateSnapSensitivity(value: Float) {
+        val updated = _gestureSensitivity.value.copy(snapToleranceDeg = value)
         _gestureSensitivity.value = updated
         prefs?.gestureSensitivity = updated
     }

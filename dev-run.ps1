@@ -10,7 +10,8 @@
 param(
     [switch]$NoBuild,
     [switch]$NoInstall,
-    [switch]$NoLaunch
+    [switch]$NoLaunch,
+    [string]$Serial = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -18,7 +19,20 @@ $ProjectRoot = $PSScriptRoot
 $Apk = Join-Path $ProjectRoot "app\build\outputs\apk\debug\app-debug.apk"
 $Package = "com.aistudio.apex3d.kxzmw"
 $Activity = "com.aistudio.apex3d.kxzmw/com.example.MainActivity"
-$Devices = @("e280076a0404")
+
+# Target: $Serial bila diisi, else device wireless (serial mengandung ':')
+# pertama yang state-nya 'device', else device USB pertama.
+if ($Serial) {
+    $Devices = @($Serial)
+} else {
+    $lines = adb devices | Select-Object -Skip 1 | Where-Object { $_ -match "`tdevice$" }
+    $serials = $lines | ForEach-Object { ($_ -split "`t")[0] }
+    $wireless = $serials | Where-Object { $_ -like "*:*" } | Select-Object -First 1
+    if ($wireless) { $Devices = @($wireless) }
+    elseif ($serials) { $Devices = @($serials[0]) }
+    else { Write-Host "Tidak ada device adb yang terhubung! (Infinix: adb connect <ip:port> dulu)" -ForegroundColor Red; exit 1 }
+}
+Write-Host "Target device: $($Devices -join ', ')" -ForegroundColor Gray
 
 Set-Location $ProjectRoot
 

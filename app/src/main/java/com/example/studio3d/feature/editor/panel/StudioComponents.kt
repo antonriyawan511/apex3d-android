@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -476,6 +477,83 @@ fun StudioPopupMenu(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+// =========================================================================
+// REUSABLE BOXY PANEL & HEADER (Outliner, Inspector, Transform Inspector)
+// =========================================================================
+@Composable
+fun StudioBoxPanel(
+    modifier: Modifier = Modifier,
+    containerColor: Color = StudioSurface.copy(alpha = 0.80f),
+    borderColor: Color = StudioBorder,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = modifier,
+        color = containerColor,
+        shape = RoundedCornerShape(0.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+fun StudioPanelHeader(
+    icon: ImageVector,
+    title: String,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    accentColor: Color = Color.White,
+    closeTestTag: String = "",
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = accentColor,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = accentColor,
+                letterSpacing = 0.6.sp
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            actions()
+            androidx.compose.material3.IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .size(24.dp)
+                    .then(if (closeTestTag.isNotEmpty()) Modifier.testTag(closeTestTag) else Modifier)
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Default.Close,
+                    contentDescription = "Close",
+                    tint = Color.LightGray,
+                    modifier = Modifier.size(14.dp)
+                )
             }
         }
     }

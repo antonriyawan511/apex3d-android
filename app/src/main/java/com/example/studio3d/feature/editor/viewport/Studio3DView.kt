@@ -82,6 +82,28 @@ class Studio3DView(
 
     private val scaleDetector: ScaleGestureDetector
 
+    // Apakah render GL sedang dijeda (RENDERMODE_WHEN_DIRTY).
+    // Saat panel Outliner/Inspector terbuka, viewport tertutup overlay
+    // penutup panel sehingga sentuhan GL sudah diblokir; render
+    // terus-menerus hanya berebut CPU/GPU dengan Compose di HP low-end
+    // (frame 20ms normal, spike sampai 400ms-2.2 detik, input latency
+    // tinggi). Mode WHEN_DIRTY tetap merender satu frame tiap
+    // requestRender() (mis. visibility/seleksi berubah), jadi viewport
+    // tidak beku -- hanya tidak berputar terus.
+    private var glPaused = false
+
+    /**
+     * Jeda / lanjutkan render GL berkelanjutan. Idempotent: tidak
+     * melakukan apa-apa kalau mode sudah sesuai. Dipanggil dari
+     * StudioScreen setiap kali activePanel berubah.
+     */
+    fun setPaused(paused: Boolean) {
+        if (glPaused == paused) return
+        glPaused = paused
+        renderMode = if (paused) RENDERMODE_WHEN_DIRTY else RENDERMODE_CONTINUOUSLY
+        if (!paused) requestRender()
+    }
+
     init {
         setEGLContextClientVersion(3)
         renderer = StudioRenderer(context, sceneGraph, camera, gizmo)
@@ -423,7 +445,7 @@ class Studio3DView(
                             requestRender()
                         }
                     } else if (hasMovedSignificantly && finishedGesture == TouchGestureMode.SINGLE_ORBIT) {
-                        val snappedPreset = camera.snapOnRelease()
+                        val snappedPreset = camera.snapOnRelease(gestureSensitivity.snapToleranceDeg)
                         if (snappedPreset != null) {
                             onCameraPresetChanged(snappedPreset)
                             requestRender()

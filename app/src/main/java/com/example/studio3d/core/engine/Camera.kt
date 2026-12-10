@@ -51,8 +51,7 @@ class Camera {
     val invViewProjectionMatrix = Matrix4()
 
     fun updateMatrices() {
-        // Clamp elevation slightly below 90° to maintain pure (0,1,0) UP vector without pole singularity
-        elevationDeg = max(-88.5f, min(88.5f, elevationDeg))
+        elevationDeg = max(-90f, min(90f, elevationDeg))
         distance = max(0.5f, min(50f, distance))
 
         val azRad = (azimuthDeg * PI / 180.0).toFloat()
@@ -62,10 +61,18 @@ class Camera {
         val eyeY = target.y + distance * sin(elRad)
         val eyeZ = target.z + distance * cos(elRad) * cos(azRad)
 
+        // Avoid gimbal lock at ±90° poles by computing an azimuth-aligned UP vector
+        val (upX, upY, upZ) = if (kotlin.math.abs(elevationDeg) >= 89.9f) {
+            val sign = if (elevationDeg > 0f) -1f else 1f
+            Triple(sign * sin(azRad), 0f, sign * cos(azRad))
+        } else {
+            Triple(0f, 1f, 0f)
+        }
+
         viewMatrix.setLookAt(
             eyeX, eyeY, eyeZ,
             target.x, target.y, target.z,
-            0f, 1f, 0f
+            upX, upY, upZ
         )
 
         val aspect = if (viewportHeight > 0) viewportWidth.toFloat() / viewportHeight.toFloat() else 1f
@@ -91,7 +98,7 @@ class Camera {
 
         azimuthDeg = (azimuthDeg + deltaAzimuthDeg) % 360f
         if (azimuthDeg < 0) azimuthDeg += 360f
-        elevationDeg = (elevationDeg + deltaElevationDeg).coerceIn(-88.5f, 88.5f)
+        elevationDeg = (elevationDeg + deltaElevationDeg).coerceIn(-90f, 90f)
         updateMatrices()
     }
 
@@ -136,7 +143,7 @@ class Camera {
                     isOrthographic = true
                     val nearestAz = (kotlin.math.round(azimuthDeg / 90f) * 90f) % 360f
                     azimuthDeg = if (nearestAz < 0) nearestAz + 360f else nearestAz
-                    elevationDeg = 88.5f
+                    elevationDeg = 90f
                     updateMatrices()
                 }
                 CameraPreset.BOTTOM -> {
@@ -144,7 +151,7 @@ class Camera {
                     isOrthographic = true
                     val nearestAz = (kotlin.math.round(azimuthDeg / 90f) * 90f) % 360f
                     azimuthDeg = if (nearestAz < 0) nearestAz + 360f else nearestAz
-                    elevationDeg = -88.5f
+                    elevationDeg = -90f
                     updateMatrices()
                 }
                 else -> {
@@ -197,13 +204,13 @@ class Camera {
                 orthoSize = distance * 2f * kotlin.math.tan((fovDeg * PI / 360.0)).toFloat()
                 isOrthographic = true
                 azimuthDeg = 0f
-                elevationDeg = 88.5f
+                elevationDeg = 90f
             }
             CameraPreset.BOTTOM -> {
                 orthoSize = distance * 2f * kotlin.math.tan((fovDeg * PI / 360.0)).toFloat()
                 isOrthographic = true
                 azimuthDeg = 0f
-                elevationDeg = -88.5f
+                elevationDeg = -90f
             }
             CameraPreset.FRONT -> {
                 orthoSize = distance * 2f * kotlin.math.tan((fovDeg * PI / 360.0)).toFloat()

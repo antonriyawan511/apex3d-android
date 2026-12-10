@@ -81,6 +81,7 @@ fun SettingsScreen(
     onPanChanged: (Float) -> Unit,
     onZoomChanged: (Float) -> Unit,
     onTwistOrbitChanged: (Float) -> Unit,
+    onSnapChanged: (Float) -> Unit = {},
     onResetSensitivity: () -> Unit,
     isAiBridgeRunning: Boolean,
     aiBridgeIp: String?,
@@ -482,6 +483,18 @@ fun SettingsScreen(
                             valueRange = 0.2f..3.0f,
                             valueText = String.format("%.2fx", sensitivity.twistOrbit),
                             badgeText = if (isTwistOne) "1:1 " else null,
+                            containerColor = Color(0xFF1E1E1E)
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // 5. Snap Kamera
+                        CompactSlider(
+                            label = "Sensitivitas Snap Kamera",
+                            value = sensitivity.snapToleranceDeg,
+                            onValueChange = onSnapChanged,
+                            valueRange = 4f..30f,
+                            valueText = "${sensitivity.snapToleranceDeg.toInt()}°",
                             containerColor = Color(0xFF1E1E1E)
                         )
                     }

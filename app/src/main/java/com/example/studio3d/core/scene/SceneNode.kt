@@ -51,15 +51,24 @@ data class SceneNode(
         return Matrix4.createTRS(position, rotation, scale)
     }
 
+    fun getWorldPosition(allNodes: Map<String, SceneNode>): Vector3 {
+        return getWorldTransformMatrix(allNodes).transformPoint(Vector3(0f, 0f, 0f))
+    }
+
     fun getWorldTransformMatrix(allNodes: Map<String, SceneNode>): Matrix4 {
-        val parent = parentId?.let { allNodes[it] }
-        val local = getLocalTransformMatrix()
-        return if (parent != null) {
-            val parentWorld = parent.getWorldTransformMatrix(allNodes)
-            Matrix4().copyFrom(parentWorld).multiply(local)
-        } else {
-            local
+        // Iterative (bukan rekursif) + guard siklus: kalau ada cycle di parent
+        // (mis. data lama / hasil load rusak), berhenti di kedalaman 128 agar
+        // tidak stack overflow. Rantai normal tidak pernah sedalam itu.
+        var result = getLocalTransformMatrix()
+        var current = parentId?.let { allNodes[it] }
+        val seen = HashSet<String>()
+        var depth = 0
+        while (current != null && depth < 128 && seen.add(current.id)) {
+            result = Matrix4().copyFrom(current.getLocalTransformMatrix()).multiply(result)
+            current = current.parentId?.let { allNodes[it] }
+            depth++
         }
+        return result
     }
 
     fun getWorldBoundingBox(allNodes: Map<String, SceneNode>): BoundingBox {
@@ -69,6 +78,12 @@ data class SceneNode(
         return m.boundingBox.transform(worldMat)
     }
 
+    /**
+     * Salinan dangkal: hanya node ini saja, TANPA children (childrenIds kosong).
+     * Untuk menduplikasi grup beserta seluruh subtree, pakai
+     * [SceneGraph.cloneSubtree] — jangan pakai fungsi ini langsung untuk
+     * duplicate, karena child akan hilang.
+     */
     fun deepCopy(): SceneNode {
         return SceneNode(
             id = UUID.randomUUID().toString(),

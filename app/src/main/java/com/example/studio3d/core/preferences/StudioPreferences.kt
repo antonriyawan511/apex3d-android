@@ -28,7 +28,8 @@ class StudioPreferences private constructor(context: Context) {
             orbit = prefs.getFloat(KEY_GESTURE_ORBIT, 1.0f),
             pan = prefs.getFloat(KEY_GESTURE_PAN, 1.0f),
             zoom = prefs.getFloat(KEY_GESTURE_ZOOM, 1.0f),
-            twistOrbit = prefs.getFloat(KEY_GESTURE_TWIST_ORBIT, 1.0f)
+            twistOrbit = prefs.getFloat(KEY_GESTURE_TWIST_ORBIT, 1.0f),
+            snapToleranceDeg = prefs.getFloat("gesture_snap_deg", 12f)
         )
         set(value) {
             prefs.edit()
@@ -36,6 +37,7 @@ class StudioPreferences private constructor(context: Context) {
                 .putFloat(KEY_GESTURE_PAN, value.pan)
                 .putFloat(KEY_GESTURE_ZOOM, value.zoom)
                 .putFloat(KEY_GESTURE_TWIST_ORBIT, value.twistOrbit)
+                .putFloat("gesture_snap_deg", value.snapToleranceDeg)
                 .apply()
         }
 

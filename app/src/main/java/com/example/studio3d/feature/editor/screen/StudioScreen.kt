@@ -235,6 +235,20 @@ fun StudioScreen(
         viewModel.startAutosave(context)
     }
 
+    // Holder biasa (bukan State) untuk referensi GLSurfaceView, supaya
+    // LaunchedEffect(activePanel) di bawah bisa memanggil setPaused
+    // tanpa menunggu AndroidView ikut recompose.
+    val glViewRef = remember { object { var view: Studio3DView? = null } }
+
+    // Jaminan setPaused jalan saat panel berubah. AndroidView update
+    // memang memanggil setPaused juga, tapi update hanya jalan kalau
+    // AndroidView ikut recompose; LaunchedEffect ini selalu jalan
+    // setelah commit saat activePanel berubah. setPaused idempotent,
+    // jadi pemanggilan ganda tidak masalah.
+    LaunchedEffect(activePanel) {
+        glViewRef.view?.setPaused(activePanel != ActivePanel.NONE)
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -270,6 +284,7 @@ fun StudioScreen(
                         }
                     }
                 ).apply {
+                    glViewRef.view = this
                     renderer.shadingMode = shadingMode
                     renderer.isTransparentView = isTransparentView
                     renderer.modelingMode = modelingMode
